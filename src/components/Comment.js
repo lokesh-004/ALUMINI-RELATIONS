@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import './App.css';
+import React, { useEffect, useState } from 'react';
 
-const App = () => {
+const Comment = () => {
   const [post, setPost] = useState(null);
   const [comment, setComment] = useState('');
   const postId = '60d21b9667d0d8992e610c85'; // Replace with an actual post ID
@@ -57,4 +56,4 @@ const App = () => {
   );
 };
 
-export default App;
+export default Comment;

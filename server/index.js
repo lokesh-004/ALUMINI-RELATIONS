@@ -1,44 +1,51 @@
 const express = require("express");
 const app = express();
-app.use(express.json());
-require('dotenv').config();
+require("dotenv").config(); // Load environment variables at the top
 const mongoose = require("mongoose");
-const cors=require("cors")
-const PORT=process.env.SITE
-const db=process.env.DB;
-const bodyParser = require('body-parser');
-const path = require('path');
-const multer = require('multer');
+const cors = require("cors");
+const bodyParser = require("body-parser");
+const path = require("path");
+const multer = require("multer");
 
+// ✅ Ensure environment variables are defined
+const PORT = process.env.SITE || 3600;
+const DB = process.env.DB;
 
-
-app.use(bodyParser.json());
-const corsoptions={
-  origin:"http://localhost:3000",
-  methods:"GET,POST,DELETE",
-  credentials:true
+if (!DB) {
+  console.error("❌ Error: Database connection string (DB) is missing in .env file");
+  process.exit(1);
 }
-app.use(
-  cors(corsoptions)
-)
-mongoose.connect(`${db}`,
-    {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    }
-  )
-  .then(() => {
-    console.log("db is connected");
+
+// ✅ Middleware
+app.use(express.json());
+app.use(bodyParser.json());
+
+// ✅ CORS Configuration
+const corsOptions = {
+  origin: "http://localhost:3000",
+  methods: ["GET", "POST", "DELETE"],
+  credentials: true,
+};
+app.use(cors(corsOptions));
+
+// ✅ MongoDB Connection
+mongoose
+  .connect(DB, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
   })
+  .then(() => console.log("✅ MongoDB Connected Successfully"))
   .catch((err) => {
-    console.log("error");
-    console.log(err); 
+    console.error("❌ MongoDB Connection Error:", err);
+    process.exit(1);
   });
 
-const userroutes=require("./routes/route")
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use("/",userroutes);
+// ✅ Routes
+const userRoutes = require("./routes/route");
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/", userRoutes);
 
-app.listen(PORT,()=>{
-    console.log(`app listening at ${PORT}`)
-})
+// ✅ Start Server
+app.listen(PORT, () => {
+  console.log(`🚀 Server running at http://localhost:${PORT}`);
+});

@@ -1,58 +1,96 @@
-// Popup.js
-import React, { useState } from 'react';
-import './Message.css';
-import axios from "axios"
-import { useParams } from 'react-router-dom';
-const Popup = ({ isOpen, onClose }) => {
-  const { rollNo} = useParams(); 
-    const [description, setMessage] = useState('');
-    const [Info,setinfo]=useState(localStorage.getItem('Info')|| '')
-    
-    const allinfo=JSON.parse(Info);
+import axios from 'axios';
+import React, { useEffect, useState } from 'react';
+import './Message.css'; // or Popup.css, whichever you choose
 
-    const name=allinfo.name;
-    const branch=allinfo.branch;
-    const email=allinfo.email;
-    const id=allinfo.id;
+const Popup = ({ isOpen, onClose, rollNo }) => {
+  const [description, setDescription] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [sender, setSender] = useState({
+    name: '',
+    branch: '',
+    email: '',
+    id: ''
+  });
 
-   
+  // Load current user info once
+  useEffect(() => {
+    try {
+      const info = JSON.parse(localStorage.getItem('Info') || '{}');
+      setSender({
+        name: info.name || '',
+        branch: info.branch || '',
+        email: info.email || '',
+        id: info.id || ''
+      });
+    } catch {
+      // invalid JSON
+    }
+  }, []);
 
-    const handleSendClick = () => {
-        // Handle send logic here
-       
-        const sendmessage=async(req,res)=>{
-          try {
-            const response = await axios.post('http://localhost:3600/api/message', {rollNo,name,id,email,branch,description})
-            alert("message sent")
-          }
-           catch(err){
-              console.log(err)
-           }   
+  if (!isOpen) return null;
 
-        }
-        sendmessage();
-        onClose(); // Close the popup
+  const handleSend = async () => {
+    if (!description.trim()) {
+      setError('Please type a message before sending.');
+      return;
+    }
+  
+    const payload = {
+      rollNo,
+      id: sender.id,
+      name: sender.name,
+      email: sender.email,
+      branch: sender.branch,
+      description: description.trim()
     };
+    console.log('→ payload:', payload);
+  
+    try {
+      const res = await axios.post('http://localhost:3600/api/message', payload);
+      console.log('← success response:', res.data);
+      alert('Message sent!');
+      onClose();
+    } catch (err) {
+      // log the raw response body
+      console.error('← error response:', err.response?.data || err);
+      const msg = err.response?.data?.message
+                || err.response?.data?.errors
+                || 'Failed to send. Please try again.';
+      setError(msg);
+    } finally {
+      setSending(false);
+    }  
+  };
 
-    if (!isOpen) return null;
-
-    return (
-        <div className="popup-overlay">
-            <div className="popup-content">
-                <span className="close-btn" onClick={onClose}>&times;</span>
-                <h2>Send a Message</h2>
-                <textarea 
-                    value={description}
-                    onChange={(e)=>{setMessage(e.target.value)}}
-                    placeholder="Type your message here..."
-                    rows="5"
-
-                    
-                />
-                <button className="send-btn" onClick={handleSendClick}>Send</button>
-            </div>
-        </div>
-    );
+  return (
+    <div className="popup-overlay">
+      <div className="popup-content">
+        <button
+          className="close-btn"
+          onClick={onClose}
+          aria-label="Close popup"
+        >
+        </button>
+        <h2>Send a Message to {rollNo}</h2>
+        {error && <p className="popup-error">{error}</p>}
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Type your message here…"
+          rows="5"
+          disabled={sending}
+        />
+        <button
+          className="send-btn"
+          onClick={handleSend}
+          disabled={sending}
+        >
+          {sending ? 'Sending…' : 'Send'}
+        </button>
+      </div>
+    </div>
+  );
 };
 
 export default Popup;

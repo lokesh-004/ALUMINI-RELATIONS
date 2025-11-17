@@ -1,40 +1,35 @@
 // Profile.js
-import React, { useState, useEffect } from "react";
 import axios from "axios";
-import Popup from './Messages'; // Import the Popup component
-import "./Profile.css";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import Popup from "./Messages"; // ← make sure this matches your filename
+import "./Profile.css";
 
 const Profile = () => {
-
-  const [profiledata, setProfile] = useState(null);
-  const [isPopupOpen, setPopupOpen] = useState(false);
-  const {rollNo}=useParams();
-
-
+  const [profiledata, setProfile]     = useState(null);
+  const [isPopupOpen, setPopupOpen]   = useState(false);
+  const { rollNo }                    = useParams();
 
   useEffect(() => {
     const fetchProfile = async () => {
-     
-        try {
-          const response = await axios.post("http://localhost:3600/api/getotherprofile", { rollNo });
-          setProfile(response.data);
-        } catch (error) {
-          console.error("Error fetching profile data:", error);
-        }
-      
+      try {
+        const response = await axios.post(
+          "http://localhost:3600/api/getotherprofile",
+          { rollNo }
+        );
+        setProfile(response.data);
+      } catch (error) {
+        console.error("Error fetching profile data:", error);
+      }
     };
 
-    fetchProfile();
-  }, []);
+    if (rollNo) {
+      fetchProfile();
+    }
+  }, [rollNo]);
 
-  const handleOpenPopup = () => {
-    setPopupOpen(true);
-  };
-
-  const handleClosePopup = () => {
-    setPopupOpen(false);
-  };
+  const handleOpenPopup  = () => setPopupOpen(true);
+  const handleClosePopup = () => setPopupOpen(false);
 
   if (!profiledata) {
     return <div>Loading...</div>;
@@ -56,9 +51,11 @@ const Profile = () => {
           <p><strong>Year:</strong> {profiledata.uploads.year}</p>
           <p><strong>Email:</strong> {profiledata.uploads.email}</p>
         </div>
-        <button className="msgbtn" onClick={handleOpenPopup}>Message Him</button>
+        <button className="msgbtn" onClick={handleOpenPopup}>
+          Message Him
+        </button>
       </div>
-      
+
       <div className="uploads-section">
         <h2>Uploads</h2>
         {profiledata.uploads.posts.length === 0 ? (
@@ -81,7 +78,12 @@ const Profile = () => {
         )}
       </div>
 
-      <Popup isOpen={isPopupOpen} onClose={handleClosePopup} />
+      {/* Pass rollNo into Popup */}
+      <Popup
+        isOpen={isPopupOpen}
+        onClose={handleClosePopup}
+        rollNo={rollNo}
+      />
     </div>
   );
 };

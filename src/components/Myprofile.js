@@ -1,142 +1,159 @@
 import axios from 'axios';
 import React, { useEffect, useState } from 'react';
-import './Myprofile.css'; // Import the CSS file
-import Popup from './Messages';
-import { Link } from 'react-router-dom';
+import Popup from './Messages'; // make sure this path matches your file
+import './Myprofile.css';
+import './SideMessage.css'; // Add this line to import the CSS file
 
-
-// Function to group messages by 'id'
 const groupMessagesById = (messages) => {
-    const grouped = messages.reduce((acc, message) => {
-        if (!acc[message.id]) {
-            acc[message.id] = [];
-        }
-        acc[message.id].push(message);
-        return acc;
-    }, {});
-    return grouped;
+  return messages.reduce((acc, message) => {
+    if (!acc[message.id]) acc[message.id] = [];
+    acc[message.id].push(message);
+    return acc;
+  }, {});
 };
 
 export const Myprofile = () => {
-    const [token, setToken] = useState('');
-    const [profile, setProfile] = useState({});
-    const [expandedGroups, setExpandedGroups] = useState({});
-    const [loading, setLoading] = useState(true);
-    
-    
-    
-    useEffect(() => {
-        const storedToken = localStorage.getItem('token');
-        if (token === '') {
-            setToken(storedToken);
-        }
+  const [token, setToken] = useState('');
+  const [profile, setProfile] = useState({ messages: [], posts: [] });
+  const [expandedGroups, setExpandedGroups] = useState({});
+  const [loading, setLoading] = useState(true);
 
-        const fetchProfile = async () => {
-            try {
-                setLoading(true);
-                const response = await axios.post('http://localhost:3600/api/myprofile', { token });
-                console.log("response ", response);
-                setProfile(response.data.uploads || {});
-                setLoading(false);
-            } catch (error) {
-                console.log("Error fetching profile", error.message);
-                setLoading(false);
-            }
-        };
+  // Popup control
+  const [showPopup, setShowPopup] = useState(false);
+  const [targetRollNo, setTargetRollNo] = useState(''); // will now hold groupId
 
-        fetchProfile();
-    }, [token]);
+  useEffect(() => {
+    const storedToken = localStorage.getItem('token');
+    if (!token) setToken(storedToken);
 
-    // Group messages by their 'id'
-    const groupedMessages = profile.messages ? groupMessagesById(profile.messages) : {};
-
-    const toggleGroup = (id) => {
-        setExpandedGroups((prev) => ({
-            ...prev,
-            [id]: !prev[id]
-        }));
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const { data } = await axios.post(
+          'http://localhost:3600/api/myprofile',
+          { token: storedToken }
+        );
+        // ensure we have arrays
+        setProfile(data.uploads || { messages: [], posts: [] });
+      } catch (err) {
+        console.error('Error fetching profile:', err);
+      } finally {
+        setLoading(false);
+      }
     };
 
-    if (loading) {
-        return <div>Loading...</div>;
-    }
-  
+    if (storedToken) fetchProfile();
+  }, [token]);
 
-    return (
-        <div className="myprofilecontainer">
+  const groupedMessages = Array.isArray(profile.messages)
+    ? groupMessagesById(profile.messages)
+    : {};
 
-            <div className="myprofile-info">
+  const toggleGroup = (id) =>
+    setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
 
-                <div className="myprofile-header">
-                    {/* Uncomment and adjust image path as necessary */}
-                    {profile.image && <img  src={`http://localhost:3600/uploads/${profile.image}`} alt="Profile" />}
-                    <div>
-                        <h1 className="capitalize">{profile.name || 'N/A'}</h1>
-                        <p><strong>Email:</strong> {profile.email || 'N/A'}</p>
-                        <p className="capitalize"><strong>Roll No:</strong> {profile.rollNo || 'N/A'}</p>
-                        <p><strong>Year:</strong> {profile.year || 'N/A'}</p>
-                        <p className="capitalize"><strong>Branch:</strong> {profile.branch || 'N/A'}</p>
-                    </div>
-                </div>
-                <div className="myprofile-posts">
-                    <strong>Posts:</strong>
-                    <ul>
-                        {profile.posts && profile.posts.length > 0 ? (
-                            profile.posts.map((post, index) => (
-                                
-                                <div key={index}>
-                                    <div className='singlepost'>
-                                    <div>{post.description}</div>
-                                    <img
-                                        src={`http://localhost:3600/uploads/${post.image}`}
-                                        alt={post.description}
-                                        width="200"
-                                        className="allpost-image"
-                                    />
-                                    </div>
-                                </div>
-                                
-                            ))
-                        ) : (
-                            <li>No posts available</li>
-                        )}
-                    </ul>
-                </div>
-            </div>
-            <div className="myprofile-messages">
-                <strong>Messages:</strong>
-                {Object.keys(groupedMessages).length > 0 ? (
-                    Object.keys(groupedMessages).map((id) => (
-                        <div key={id}>
-                            <h4 onClick={() => toggleGroup(id)}>
-                                Group {id} {expandedGroups[id] ? '-' : '+'}
-                            </h4>
-                            {expandedGroups[id] && (
-                                <ul>
-                                    {groupedMessages[id].map((msg) => (
-                                           <div>
-                                        <li key={msg._id}>
-                                            <div><strong>Name:</strong> {msg.name}</div>
-                                            <div><strong>Email:</strong> {msg.email}</div>
-                                            <div><strong>Branch:</strong> {msg.branch}</div>
-                                            <div><strong>Roll No:</strong> {msg.rollNo}</div>
-                                            <div><strong>Description:</strong> {msg.description}</div>
-                                            <Link  to={`/profile/${msg.rollNo}`}>Message Him</Link>
-                                            
-                                        </li>
-                                     
-                                       
-                                        </div>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    ))
-                ) : (
-                    <div>No messages available</div>
-                )}
-            </div>
-           
+  // Now opens popup with the GROUP ID, not the individual rollNo
+  const handleOpenPopup = (groupId) => {
+    setTargetRollNo(groupId);
+    setShowPopup(true);
+  };
+
+  if (loading) return <div>Loading...</div>;
+
+  return (
+    <div className="myprofilecontainer">
+      <div className="myprofile-info">
+        <div className="myprofile-header">
+          {profile.image && (
+            <img
+              src={`http://localhost:3600/uploads/${profile.image}`}
+              alt="Profile"
+            />
+          )}
+          <div>
+            <h1 className="capitalize">{profile.name || 'N/A'}</h1>
+            <p><strong>Email:</strong> {profile.email || 'N/A'}</p>
+            <p><strong>Roll No:</strong> {profile.rollNo || 'N/A'}</p>
+            <p><strong>Year:</strong> {profile.year || 'N/A'}</p>
+            <p><strong>Branch:</strong> {profile.branch || 'N/A'}</p>
+          </div>
         </div>
-    );
+
+        <div className="myprofile-posts">
+          <strong>Posts:</strong>
+          <ul>
+            {profile.posts.length > 0 ? (
+              profile.posts.map((post, i) => (
+                <li key={i} className="singlepost">
+                  <div>{post.description}</div>
+                  {post.image && (
+                    <img
+                      src={`http://localhost:3600/uploads/${post.image}`}
+                      alt={post.description}
+                      className="allpost-image"
+                      width="200"
+                    />
+                  )}
+                </li>
+              ))
+            ) : (
+              <li>No posts available</li>
+            )}
+          </ul>
+        </div>
+      </div>
+
+      <div className="myprofile-messages">
+        <strong>Messages:</strong>
+        {Object.keys(groupedMessages).length > 0 ? (
+          Object.keys(groupedMessages).map((groupId) => (
+            <div key={groupId}>
+              <h4 onClick={() => toggleGroup(groupId)}>
+                Group {groupId} {expandedGroups[groupId] ? '−' : '+'}
+              </h4>
+              {expandedGroups[groupId] && (
+                <ul>
+                  {groupedMessages[groupId].map((msg) => (
+                    <li key={msg._id} className="message-item">
+                      <div><strong>Name:</strong> {msg.name}</div>
+                      <div><strong>Email:</strong> {msg.email}</div>
+                      <div><strong>Branch:</strong> {msg.branch}</div>
+                      <div><strong>Roll No:</strong> {msg.rollNo}</div>
+                      <div><strong>Description:</strong> {msg.description}</div>
+                      {/* pass groupId here */}
+                      <button onClick={() => handleOpenPopup(groupId)}>
+                        Message Him
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))
+        ) : (
+          <div>No messages available</div>
+        )}
+      </div>
+
+      {/* Popup now receives `rollNo={targetRollNo}` which is actually the groupId */}
+      {showPopup && (
+  <>
+    <div className="sidebar-backdrop" onClick={() => setShowPopup(false)}></div>
+    <div className={`side-message-panel ${showPopup ? 'open' : ''}`}>
+      <div className="side-message-header">
+        <h3>Send Message</h3>
+        <button onClick={() => setShowPopup(false)} className="close-btn">×</button>
+      </div>
+      <Popup
+        isOpen={showPopup}
+        onClose={() => setShowPopup(false)}
+        rollNo={targetRollNo}
+      />
+    </div>
+  </>
+)}
+
+      
+    </div>
+  );
 };

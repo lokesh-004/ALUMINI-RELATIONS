@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
 import axios from 'axios';
-import { useNavigate, Link } from 'react-router-dom';
-import './Signin.css'; // Make sure to import the CSS file
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import './Signin.css';
 
 const Signin = () => {
   const [rollNo, setRollNo] = useState('');
@@ -11,65 +11,51 @@ const Signin = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const response = await axios.post("http://localhost:3600/api/signin", { rollNo, password }).then(
-        (result)=>{
-          console.log("response is",result.data);
-          localStorage.setItem('token',result.data);}
-      );
-      
+      const result = await axios.post("http://localhost:3600/api/signin", { rollNo, password });
+      console.log("response is", result.data);
+      localStorage.setItem('token', result.data);
       navigate('/dashboard');
-      
     } catch (error) {
-      alert("Login failed. Please check your roll number and password.", error);
+      alert("Login failed. Please check your roll number and password.");
     }
   };
 
   return (
+  
+    
     <>
-    <h1 ><Link className='home' to="/">ABC COLLEGE</Link></h1>
-    <div className="login-page">
       
-      <div className="login-container">
+      <Link to="/" className="home-link">
+          <img src="https://mvsrec.edu.in/images/logo.png" alt="MVSR Logo" className="college-logo" />
+          
+      </Link>
+      
 
-
-        <div className="login-left">
-          <h1>Welcome to Our College</h1>
-          <p>"Unlock the door to your future with a single step—sign in to get started!"</p>
+      <div className="login-page">
+        <div className="login-container">
+          <h1>Login In to Continue</h1>
+          <form className="login-form" onSubmit={handleLogin}>
+            <label>Roll No:</label>
+            <input
+              type="text"
+              value={rollNo}
+              onChange={(e) => setRollNo(e.target.value)}
+              required
+            />
+            <label>Password:</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button type="submit">Login</button>
+            <p className="signup-link">
+              Don't have an account? <Link to="/signup">Sign up</Link>
+            </p>
+          </form>
         </div>
-
-        <div className="login-right">
-
-          <h1>College Website Signin</h1>
-
-          <div className="login-form">
-            <form onSubmit={handleLogin}>
-              <label>Roll No:</label>
-              <input
-                type="text"
-                value={rollNo}
-                onChange={(e) => setRollNo(e.target.value)}
-                required
-              />
-              <label>Password:</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button type="submit">Login</button>
-            </form>
-            <div className="signup-link">
-              <p>Don't have an account? <Link to="/signup">Sign up</Link></p>
-            </div>
-          </div>
-
-
-        </div>
-
       </div>
-
-    </div>
     </>
   );
 };
